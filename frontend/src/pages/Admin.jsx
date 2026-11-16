@@ -5,6 +5,8 @@ import { compressImage } from "../utils/compressImage";
 import DeliveryPhoto from "../components/DeliveryPhoto";
 import CustomOrderForm from "../components/CustomOrderForm";
 import CustomerMessage from "../components/CustomerMessage";
+import OrderDetail from "../components/OrderDetail";
+import AdminPrices from "../components/AdminPrices";
 import { paymentRequestMessage, paymentConfirmedMessage } from "../utils/customerMessages";
 import { paymentInfoIncomplete } from "../data/payment";
 import "../styles/admin.css";
@@ -12,6 +14,9 @@ import "../styles/admin.css";
 const STATUSES = ["En preparación", "En camino", "Entregado"];
 const STATUSES_REQUIRE_PAYMENT = ["En camino", "Entregado"];
 const STORAGE_KEY = "halon4_admin_token";
+
+// Solo se pueden eliminar pedidos sin pago confirmado y que aún no salieron a entrega
+const canDeleteOrder = (order) => order.paymentStatus !== "Pago aceptado" && order.status === "En preparación";
 
 export default function Admin() {
   const [adminToken, setAdminToken] = useState(() => sessionStorage.getItem(STORAGE_KEY) || "");
@@ -23,6 +28,9 @@ export default function Admin() {
   // Formulario de pedido personalizado y mensaje abierto para el cliente
   const [showCustomForm, setShowCustomForm] = useState(false);
   const [message, setMessage] = useState(null); // { code, kind: "pago" | "confirmado" }
+  const [tab, setTab] = useState("pedidos"); // "pedidos" | "precios"
+  const [detailCode, setDetailCode] = useState(null); // pedido abierto en "Ver detalle"
+  const detailOrder = detailCode ? orders.find((o) => o.code === detailCode) : null;
 
   function loadOrders(token) {
     setLoading(true);
@@ -88,6 +96,24 @@ export default function Admin() {
     }
   }
 
+  // Elimina un pedido que no se pagó (el servidor también lo valida)
+  async function deleteOrder(order) {
+    const ok = window.confirm(
+      `¿Eliminar el pedido ${order.code} de ${order.customer.name}?\n\n` +
+        "Este pedido no tiene el pago confirmado. Se borrará para siempre y no se puede deshacer."
+    );
+    if (!ok) return;
+    setError("");
+    try {
+      await api.delete(`/orders/${order.code}`, { adminToken });
+      setOrders((list) => list.filter((o) => o.code !== order.code));
+      if (detailCode === order.code) setDetailCode(null);
+      if (message?.code === order.code) setMessage(null);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   async function updatePaymentStatus(code, paymentStatus) {
     try {
       await api.patch(`/orders/${code}/payment-status`, { paymentStatus }, { adminToken });
@@ -128,10 +154,38 @@ export default function Admin() {
   return (
     <div className="container" style={{ paddingTop: 32, paddingBottom: 72 }}>
       <div className="page-hero">
-        <h1>Pedidos</h1>
-        <p>Actualiza el estado de cada pedido a medida que avanza la preparación y entrega.</p>
+        <h1>{tab === "pedidos" ? "Pedidos" : "Precios"}</h1>
+        <p>
+          {tab === "pedidos"
+            ? "Actualiza el estado de cada pedido a medida que avanza la preparación y entrega."
+            : "Cambia los precios de tus productos cuando sube o baja la flor. No necesitas tocar archivos."}
+        </p>
       </div>
 
+      <div className="admin-tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "pedidos"}
+          className={`admin-tab${tab === "pedidos" ? " is-active" : ""}`}
+          onClick={() => setTab("pedidos")}
+        >
+          Pedidos
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "precios"}
+          className={`admin-tab${tab === "precios" ? " is-active" : ""}`}
+          onClick={() => setTab("precios")}
+        >
+          Precios
+        </button>
+      </div>
+
+      <AdminPrices adminToken={adminToken} active={tab === "precios"} />
+
+      <div hidden={tab !== "pedidos"}>
       {error && <div className="form-error">{error}</div>}
 
       {paymentInfoIncomplete() && (
@@ -200,6 +254,17 @@ export default function Admin() {
                 <li key={it.productId}>{it.qty} x {it.name}{it.price == null && " — precio por confirmar"}</li>
               ))}
             </ul>
+
+            <div className="order-actions">
+              <button type="button" className="btn btn-outline" onClick={() => setDetailCode(order.code)}>
+                Ver detalle del pedido
+              </button>
+              {canDeleteOrder(order) && (
+                <button type="button" className="btn btn-danger-outline" onClick={() => deleteOrder(order)}>
+                  Eliminar (sin pago)
+                </button>
+              )}
+            </div>
 
             <div style={{ marginTop: 14 }}>
               <p className="muted" style={{ fontSize: "0.8rem", fontWeight: 600, marginBottom: 6 }}>
@@ -314,6 +379,16 @@ export default function Admin() {
 
         {!loading && orders.length === 0 && <p className="muted">Todavía no hay pedidos registrados.</p>}
       </div>
+      </div>
+
+      {detailOrder && (
+        <OrderDetail
+          order={detailOrder}
+          onClose={() => setDetailCode(null)}
+          canDelete={canDeleteOrder(detailOrder)}
+          onDelete={() => deleteOrder(detailOrder)}
+        />
+      )}
     </div>
   );
 }

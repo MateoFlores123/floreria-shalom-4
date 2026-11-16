@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Muy pronto</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;1,300;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --rosa-claro: #fde4ec;
+      --rosa: #f8c8d8;
+      --rosa-medio: #f1a7bf;
+      --rosa-oscuro: #b8577a;
+      --texto: #7a2e4a;
+      --dorado: #c9a06b;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      color: var(--texto);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255,255,255,0.7) 0%, transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(241,167,191,0.55) 0%, transparent 50%),
+        linear-gradient(160deg, var(--rosa-claro) 0%, var(--rosa) 55%, var(--rosa-medio) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    /* Contenedor de pétalos */
+    .petalos {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .petalo {
+      position: absolute;
+      top: -40px;
+      border-radius: 150% 0 150% 0;
+      background: linear-gradient(135deg, #ffd6e3 0%, #f7a1bd 60%, #ec7fa3 100%);
+      box-shadow: inset -2px -2px 6px rgba(184, 87, 122, 0.25);
+      opacity: 0.9;
+      animation-name: caer, balanceo;
+      animation-timing-function: linear, ease-in-out;
+      animation-iteration-count: infinite, infinite;
+      will-change: transform;
+    }
+
+    @keyframes caer {
+      0%   { top: -40px; }
+      100% { top: 105vh; }
+    }
+
+    @keyframes balanceo {
+      0%   { transform: translateX(0) rotate(0deg) rotateY(0deg); }
+      25%  { transform: translateX(40px) rotate(90deg) rotateY(60deg); }
+      50%  { transform: translateX(-20px) rotate(180deg) rotateY(0deg); }
+      75%  { transform: translateX(50px) rotate(270deg) rotateY(60deg); }
+      100% { transform: translateX(0) rotate(360deg) rotateY(0deg); }
+    }
+
+    /* Tarjeta central */
+    .tarjeta {
+      position: relative;
+      z-index: 2;
+      max-width: 640px;
+      width: 100%;
+      text-align: center;
+      padding: 64px 48px;
+      background: rgba(255, 255, 255, 0.42);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      border-radius: 28px;
+      box-shadow:
+        0 20px 60px rgba(184, 87, 122, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      animation: aparecer 1.6s ease-out both;
+    }
+
+    .tarjeta::before {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      border: 1px solid rgba(201, 160, 107, 0.45);
+      border-radius: 20px;
+      pointer-events: none;
+    }
+
+    @keyframes aparecer {
+      from { opacity: 0; transform: translateY(24px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .marca {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 500;
+      font-size: clamp(2rem, 6vw, 2.8rem);
+      letter-spacing: 0.35em;
+      padding-left: 0.35em; /* compensa el espaciado para centrar */
+      color: var(--rosa-oscuro);
+      margin-bottom: 10px;
+      text-shadow: 0 2px 10px rgba(255, 255, 255, 0.8);
+    }
+
+    .flor {
+      font-size: 2rem;
+      color: var(--dorado);
+      letter-spacing: 0.6em;
+      margin-bottom: 12px;
+      animation: brillar 3s ease-in-out infinite;
+    }
+
+    @keyframes brillar {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+
+    .titulo {
+      font-family: 'Great Vibes', cursive;
+      font-weight: 400;
+      font-size: clamp(3rem, 9vw, 4.6rem);
+      color: var(--rosa-oscuro);
+      line-height: 1.1;
+      margin-bottom: 18px;
+      text-shadow: 0 2px 12px rgba(255, 255, 255, 0.8);
+    }
+
+    .separador {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin: 0 auto 26px;
+      color: var(--dorado);
+    }
+
+    .separador span {
+      width: 70px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--dorado), transparent);
+    }
+
+    .mensaje {
+      font-size: clamp(1.25rem, 3.6vw, 1.6rem);
+      font-weight: 300;
+      font-style: italic;
+      line-height: 1.6;
+      margin-bottom: 30px;
+    }
+
+    .fecha {
+      display: inline-block;
+      font-weight: 500;
+      font-size: clamp(1rem, 3vw, 1.15rem);
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: #fff;
+      padding: 14px 32px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #e48aa9, var(--rosa-oscuro));
+      box-shadow: 0 10px 25px rgba(184, 87, 122, 0.35);
+    }
+
+    .pie {
+      margin-top: 30px;
+      font-size: 1rem;
+      letter-spacing: 0.15em;
+      opacity: 0.75;
+    }
+
+    @media (max-width: 480px) {
+      .tarjeta { padding: 48px 26px; }
+      .separador span { width: 44px; }
+      .fecha { letter-spacing: 0.2em; padding: 12px 24px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .petalo, .tarjeta, .flor { animation: none !important; }
+      .petalos { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="petalos" id="petalos"></div>
+
+  <main class="tarjeta">
+    <div class="marca">YESTAIL</div>
+    <div class="flor">❀ ❀ ❀</div>
+    <h1 class="titulo">Muy pronto</h1>
+    <div class="separador"><span></span>✦<span></span></div>
+    <p class="mensaje">
+      Estamos preparando nuevas actualizaciones para ti,<br>
+      visítanos el
+    </p>
+    <div class="fecha">1 de diciembre</div>
+    <p class="pie">Gracias por tu paciencia ♡</p>
+  </main>
+
+  <script>
+    (function () {
+      const contenedor = document.getElementById('petalos');
+      const cantidad = window.innerWidth < 600 ? 22 : 40;
+
+      for (let i = 0; i < cantidad; i++) {
+        const p = document.createElement('div');
+        p.className = 'petalo';
+
+        const tam = 10 + Math.random() * 14;          // tamaño
+        const duracionCaida = 8 + Math.random() * 10; // segundos
+        const duracionBalanceo = 3 + Math.random() * 4;
+        const retraso = -Math.random() * 18;          // empieza ya repartido
+
+        p.style.width = tam + 'px';
+        p.style.height = tam * 0.85 + 'px';
+        p.style.left = Math.random() * 100 + 'vw';
+        p.style.opacity = 0.55 + Math.random() * 0.45;
+        p.style.animationDuration = duracionCaida + 's, ' + duracionBalanceo + 's';
+        p.style.animationDelay = retraso + 's, ' + retraso + 's';
+
+        contenedor.appendChild(p);
+      }
+    })();
+  </script>
+</body>
+</html>
