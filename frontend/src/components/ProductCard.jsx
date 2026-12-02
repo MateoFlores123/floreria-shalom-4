@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useCart } from "../context/CartContext";
 import { hasPrice } from "../utils/price";
+import { productImageSrc } from "../utils/productImage";
 import { BrandMark } from "./Brand";
 import { MinusIcon, PlusIcon, ArrowRightIcon } from "./icons";
 
@@ -21,7 +22,7 @@ export default function ProductCard({ product, featured = false }) {
         {product.image && !imageFailed ? (
           <>
             <img
-              src={product.image}
+              src={productImageSrc(product.image)}
               alt={product.imageAlt || product.name}
               loading="lazy"
               onError={() => setImageFailed(true)}

@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import { money } from "../utils/price";
+import { productImageSrc } from "../utils/productImage";
+import ProductForm from "./ProductForm";
 
-// Pestaña "Precios" del panel admin.
-// Cambia precios, precio anterior (oferta) y visibilidad de cada producto sin tocar archivos.
-// Los cambios se guardan en la base de datos y mandan sobre catalog/products.json.
+// Pestaña "Productos" del panel admin.
+// - Cambia precio, precio anterior (oferta) y visibilidad de cada producto sin tocar archivos.
+// - Añade productos nuevos (con foto) y edita o elimina los que añadiste.
+// Todo se guarda en la base de datos; los precios mandan sobre catalog/products.json.
 
 const toNum = (v) => {
   const s = String(v ?? "").replace(",", ".").trim();
@@ -49,6 +52,7 @@ export default function AdminPrices({ adminToken, active }) {
   const [ok, setOk] = useState("");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Todas");
+  const [form, setForm] = useState(null); // null | { product: null | fila } -> formulario abierto
 
   function applyRows(list) {
     setRows(list);
@@ -74,6 +78,16 @@ export default function AdminPrices({ adminToken, active }) {
     [rows, drafts]
   );
 
+  // Después de añadir, editar o eliminar un producto: actualiza la lista sin perder
+  // los cambios de precio que ya escribiste y todavía no guardaste.
+  function refreshRows(list) {
+    const pending = new Set(dirtyIds);
+    setRows(list);
+    setDrafts((prev) =>
+      Object.fromEntries(list.map((p) => [p.id, pending.has(p.id) && prev[p.id] ? prev[p.id] : toDraft(p)]))
+    );
+  }
+
   // Avisa si intentan cerrar la página con cambios sin guardar
   useEffect(() => {
     if (!dirtyIds.length) return undefined;
@@ -87,9 +101,14 @@ export default function AdminPrices({ adminToken, active }) {
 
   const categories = useMemo(() => ["Todas", ...new Set(rows.map((p) => p.category).filter(Boolean))], [rows]);
 
+  // Todas las categorías (principales y secundarias) para el formulario de producto
+  const categoryNames = useMemo(() => [...new Set(rows.flatMap((p) => p.categories || [p.category]))].filter(Boolean), [rows]);
+
   const visibleRows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return rows.filter(
+    // Los productos que añadiste van primero (el más nuevo arriba) para encontrarlos fácil
+    const ordered = [...rows.filter((p) => p.custom).reverse(), ...rows.filter((p) => !p.custom)];
+    return ordered.filter(
       (p) =>
         (category === "Todas" || (p.categories || [p.category]).includes(category)) &&
         (!q || p.name.toLowerCase().includes(q))
@@ -141,6 +160,30 @@ export default function AdminPrices({ adminToken, active }) {
     setDrafts(Object.fromEntries(rows.map((p) => [p.id, toDraft(p)])));
   }
 
+  function productSaved(list, message) {
+    refreshRows(list);
+    setForm(null);
+    setError("");
+    setOk(message);
+    setQuery("");
+    setCategory("Todas");
+  }
+
+  async function removeProduct(product) {
+    const ok = window.confirm(
+      `¿Eliminar "${product.name}" del catálogo?\n\nSe borrará para siempre, con su foto. Los pedidos que ya se hicieron con este producto no cambian.\n\nSi solo quieres dejar de mostrarlo por un tiempo, desmarca "Visible".`
+    );
+    if (!ok) return;
+    setError("");
+    setOk("");
+    try {
+      refreshRows(await api.delete(`/admin/products/${product.id}`, { adminToken }));
+      setOk(`"${product.name}" se eliminó del catálogo.`);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   async function restore(product) {
     const original = product.basePrice == null ? "sin precio" : money(product.basePrice);
     if (!window.confirm(`¿Volver "${product.name}" a su precio original (${original})?`)) return;
@@ -159,10 +202,16 @@ export default function AdminPrices({ adminToken, active }) {
 
   return (
     <div className="admin-prices" hidden={!active}>
+      <div className="admin-prices__toolbar">
+        <button type="button" className="btn btn-primary" onClick={() => setForm({ product: null })}>
+          + Añadir producto
+        </button>
+      </div>
+
       <p className="muted admin-prices__help">
         Cambia el precio y toca <strong>Guardar cambios</strong>. Si dejas el precio vacío, el producto muestra
         “Precio por confirmar”. El <strong>precio anterior</strong> es opcional: si es mayor al precio, el producto
-        aparece en oferta con el precio tachado.
+        aparece en oferta con el precio tachado. Los productos que añadas aparecen primero en esta lista.
       </p>
 
       {error && <div className="form-error">{error}</div>}
@@ -199,7 +248,7 @@ export default function AdminPrices({ adminToken, active }) {
             <div className={`price-row${dirty ? " is-dirty" : ""}${!d.active ? " is-hidden" : ""}`} key={p.id}>
               <div className="price-row__head">
               <div className="price-row__thumb">
-                {p.image ? <img src={p.image} alt="" loading="lazy" /> : <span aria-hidden="true">🌸</span>}
+                {p.image ? <img src={productImageSrc(p.image)} alt="" loading="lazy" /> : <span aria-hidden="true">🌸</span>}
               </div>
 
               <div className="price-row__info">
@@ -207,6 +256,7 @@ export default function AdminPrices({ adminToken, active }) {
                 <span className="muted">{(p.categories || [p.category]).join(" · ")}</span>
                 <span className="price-row__tags">
                   {dirty && <span className="badge badge--pending">Sin guardar</span>}
+                  {p.custom && <span className="badge badge--success">Añadido por ti</span>}
                   {!dirty && p.edited && <span className="badge">Editado</span>}
                   {eff.old !== null && <span className="badge badge--success">En oferta</span>}
                   {eff.price === null && <span className="badge badge--pending">Por confirmar</span>}
@@ -254,6 +304,17 @@ export default function AdminPrices({ adminToken, active }) {
                 <span>Visible</span>
               </label>
 
+              {p.custom && (
+                <div className="price-row__restore">
+                  <button type="button" className="btn btn-outline" onClick={() => setForm({ product: p })}>
+                    Editar producto
+                  </button>
+                  <button type="button" className="btn btn-danger-outline" onClick={() => removeProduct(p)}>
+                    Eliminar
+                  </button>
+                </div>
+              )}
+
               {p.edited && (
                 <div className="price-row__restore">
                   {differsFromFile && (
@@ -271,6 +332,16 @@ export default function AdminPrices({ adminToken, active }) {
         })}
         {!loading && loaded && visibleRows.length === 0 && <p className="muted">No hay productos con ese filtro.</p>}
       </div>
+
+      {form && (
+        <ProductForm
+          product={form.product}
+          categories={categoryNames}
+          adminToken={adminToken}
+          onClose={() => setForm(null)}
+          onSaved={productSaved}
+        />
+      )}
 
       {dirtyIds.length > 0 && (
         <div className="price-savebar" role="region" aria-label="Cambios sin guardar">

@@ -154,11 +154,11 @@ export default function Admin() {
   return (
     <div className="container" style={{ paddingTop: 32, paddingBottom: 72 }}>
       <div className="page-hero">
-        <h1>{tab === "pedidos" ? "Pedidos" : "Precios"}</h1>
+        <h1>{tab === "pedidos" ? "Pedidos" : "Productos"}</h1>
         <p>
           {tab === "pedidos"
             ? "Actualiza el estado de cada pedido a medida que avanza la preparación y entrega."
-            : "Cambia los precios de tus productos cuando sube o baja la flor. No necesitas tocar archivos."}
+            : "Añade productos nuevos y cambia precios cuando sube o baja la flor. No necesitas tocar archivos."}
         </p>
       </div>
 
@@ -179,7 +179,7 @@ export default function Admin() {
           className={`admin-tab${tab === "precios" ? " is-active" : ""}`}
           onClick={() => setTab("precios")}
         >
-          Precios
+          Productos
         </button>
       </div>
 
